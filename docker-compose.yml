@@ -1,0 +1,157 @@
+version: "3.9"
+
+services:
+
+  # ========================
+  # API GATEWAY (NGINX)
+  # ========================
+  gateway:
+    image: nginx:latest
+    container_name: gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - auth-service
+      - qr-service
+      - attendance-service
+      - report-service
+    networks:
+      - absensi-network
+
+  # ========================
+  # AUTH SERVICE
+  # ========================
+  auth-service:
+    build: ./services/auth-service
+    container_name: auth-service
+    restart: always
+    volumes:
+      - ./services/auth-service:/var/www/html
+    depends_on:
+      - auth-db
+    networks:
+      - absensi-network
+
+  auth-db:
+    image: mysql:8.0
+    container_name: auth-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: auth_db
+      MYSQL_USER: auth
+      MYSQL_PASSWORD: auth123
+    ports:
+      - "3307:3306"
+    volumes:
+      - auth-data:/var/lib/mysql
+    networks:
+      - absensi-network
+
+  # ========================
+  # QR SERVICE
+  # ========================
+  qr-service:
+    build: ./services/qr-service
+    container_name: qr-service
+    restart: always
+    volumes:
+      - ./services/qr-service:/var/www/html
+    depends_on:
+      - qr-db
+    networks:
+      - absensi-network
+
+  qr-db:
+    image: mysql:8.0
+    container_name: qr-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: qr_db
+      MYSQL_USER: qr
+      MYSQL_PASSWORD: qr123
+    ports:
+      - "3308:3306"
+    volumes:
+      - qr-data:/var/lib/mysql
+    networks:
+      - absensi-network
+
+  # ========================
+  # ATTENDANCE SERVICE
+  # ========================
+  attendance-service:
+    build: ./services/attendance-service
+    container_name: attendance-service
+    restart: always
+    volumes:
+      - ./services/attendance-service:/var/www/html
+    depends_on:
+      - attendance-db
+    networks:
+      - absensi-network
+
+  attendance-db:
+    image: mysql:8.0
+    container_name: attendance-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: attendance_db
+      MYSQL_USER: attendance
+      MYSQL_PASSWORD: attendance123
+    ports:
+      - "3309:3306"
+    volumes:
+      - attendance-data:/var/lib/mysql
+    networks:
+      - absensi-network
+
+  # ========================
+  # REPORT SERVICE
+  # ========================
+  report-service:
+    build: ./services/report-service
+    container_name: report-service
+    restart: always
+    volumes:
+      - ./services/report-service:/var/www/html
+    depends_on:
+      - report-db
+    networks:
+      - absensi-network
+
+  report-db:
+    image: mysql:8.0
+    container_name: report-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: report_db
+      MYSQL_USER: report
+      MYSQL_PASSWORD: report123
+    ports:
+      - "3310:3306"
+    volumes:
+      - report-data:/var/lib/mysql
+    networks:
+      - absensi-network
+
+# ========================
+# NETWORK
+# ========================
+networks:
+  absensi-network:
+    driver: bridge
+
+# ========================
+# VOLUME
+# ========================
+volumes:
+  auth-data:
+  qr-data:
+  attendance-data:
+  report-data:
